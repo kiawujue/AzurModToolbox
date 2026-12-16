@@ -2,6 +2,7 @@
 /*
 !/.gitattributes
 !/.gitignore
+!/README.md
 !/AzurModToolbox.exe
 !/AzurModToolbox.dll
 !/mods/
