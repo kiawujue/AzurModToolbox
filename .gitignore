@@ -1,0 +1,25 @@
+# Release files only. Runtime data and installed mods stay local.
+/*
+!/.gitattributes
+!/.gitignore
+!/AzurModToolbox.exe
+!/AzurModToolbox.dll
+!/mods/
+!/config/
+!/logs/
+!/data/
+/mods/**
+/config/**
+/logs/**
+/data/**
+!/mods/lua mods/
+!/mods/skin mods/
+!/config/lua mods/
+!/config/skin mods/
+!/logs/lua mods/
+!/logs/skin mods/
+!/logs/toolbox/
+!/mods/*/.gitkeep
+!/config/*/.gitkeep
+!/logs/*/.gitkeep
+!/data/.gitkeep
