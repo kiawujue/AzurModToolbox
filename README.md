@@ -1,5 +1,7 @@
 # 蓝色星原 Mod 管理器 · AzurModToolbox
 
+**改编来源**　AzurModToolbox 基于 [MODULUS（模序）](https://github.com/modulus-dot) 的 [AzurFrameToolbox（蓝色星原画面工具箱）](https://github.com/modulus-dot/azurpromilia-toolbox) 修改，沿用其皮肤管理、创意工坊和画质功能，并整合了 [horizon8964](https://github.com/horizon8964) 的 AzurLuaModLoader。本项目为非官方改编版。
+
 在一个窗口里管理《蓝色星原》的皮肤和 Lua 模组。可以单独选择要启用的内容，检查冲突和依赖，再从「开始游戏」联合启动。
 
 **[下载 Windows x64 版](https://github.com/kiawujue/AzurModToolbox/releases/latest) · [界面介绍](#界面介绍) · [从源码构建](#从源码构建) · [反馈问题](https://github.com/kiawujue/AzurModToolbox/issues)**
@@ -41,9 +43,13 @@
 
 ### 创意工坊
 
+**工坊来源**　创意工坊由 [MODULUS（模序）](https://github.com/modulus-dot) 提供，可访问[模序创意工坊原站](https://modulus.top/mods/)或查看[原作者的工具箱项目](https://github.com/modulus-dot/azurpromilia-toolbox)。各个 Mod 由对应作者创作。
+
 按角色筛选，或搜索名称、作者和标签。图中搜索了「竞速」。取得皮肤包后可直接拖进窗口，也可以点击「导入本地 Mod」。
 
 ![创意工坊按关键字筛选皮肤](docs/screenshots/workshop.png)
+
+截图中的[源千代·红蓝竞速套装](https://modulus.top/mods/?mod=11077)由 [SprinklerCat](https://gamebanana.com/members/5510284) 和 [LinStar_](https://gamebanana.com/members/3553278) 共同署名。请到 [GameBanana 原始发布页](https://gamebanana.com/mods/760177)查看作者说明和更新。
 
 ### DLSS 与帧生成
 
@@ -88,6 +94,4 @@ Start-Process -FilePath ".\发布版\AzurModToolbox.exe" -ArgumentList "--verify
 
 这是从发布包恢复后继续维护的工程。桌面应用在 `Desktop/resources/app/out/`，部分前端文件为编译产物，部分运行组件仅有二进制文件。启动器和资源库位于 `Packaging/`，Lua 桥接源码为 `LuaBridge.cs`。
 
-## 致谢
-
-本项目为非官方工具，基于 MODULUS（模序）的 [AzurFrameToolbox](https://github.com/modulus-dot/azurpromilia-toolbox)，整合了 horizon8964 的 AzurLuaModLoader。第三方组件及模组遵循各自的许可条款。使用前请了解游戏规则和账号风险。
+第三方组件及模组遵循各自的许可条款。使用前请了解游戏规则和账号风险。
