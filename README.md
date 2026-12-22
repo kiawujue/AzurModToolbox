@@ -43,13 +43,11 @@
 
 ### 创意工坊
 
-**工坊来源**　创意工坊由 [MODULUS（模序）](https://github.com/modulus-dot) 提供，可访问[模序创意工坊原站](https://modulus.top/mods/)或查看[原作者的工具箱项目](https://github.com/modulus-dot/azurpromilia-toolbox)。各个 Mod 由对应作者创作。
+**创意工坊网站作者**　[模序 MODULUS](https://github.com/modulus-dot) · [访问模序创意工坊](https://modulus.top/mods/)
 
 按角色筛选，或搜索名称、作者和标签。图中搜索了「竞速」。取得皮肤包后可直接拖进窗口，也可以点击「导入本地 Mod」。
 
 ![创意工坊按关键字筛选皮肤](docs/screenshots/workshop.png)
-
-截图中的[源千代·红蓝竞速套装](https://modulus.top/mods/?mod=11077)由 [SprinklerCat](https://gamebanana.com/members/5510284) 和 [LinStar_](https://gamebanana.com/members/3553278) 共同署名。请到 [GameBanana 原始发布页](https://gamebanana.com/mods/760177)查看作者说明和更新。
 
 ### DLSS 与帧生成
 
