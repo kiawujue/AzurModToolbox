@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <FrameworkLib>$(SystemRoot)\Microsoft.NET\Framework64\v4.0.30319</FrameworkLib>
+    <Out>$(MSBuildProjectDirectory)\发布版</Out>
+  </PropertyGroup>
+  <ItemGroup>
+    <Lib Include="$(FrameworkLib)\mscorlib.dll;$(FrameworkLib)\System.dll;$(FrameworkLib)\System.Core.dll;$(FrameworkLib)\System.Drawing.dll;$(FrameworkLib)\System.Windows.Forms.dll;$(FrameworkLib)\System.IO.Compression.dll;$(FrameworkLib)\System.IO.Compression.FileSystem.dll;$(FrameworkLib)\System.Web.Extensions.dll" />
+    <Payload Include="obj\desktop.zip" LogicalName="desktop.zip" />
+  </ItemGroup>
+  <Target Name="RestoreDesktop">
+    <Exec Command="&quot;Desktop\resources\archiver\7z.exe&quot; x -y -oDesktop &quot;Runtime\electron-win-x64.7z.001&quot;" />
+    <GetFileHash Files="Desktop\AzurModToolbox.exe" Algorithm="SHA256">
+      <Output TaskParameter="Hash" PropertyName="DesktopHash" />
+    </GetFileHash>
+    <Error Condition="'$(DesktopHash)' != '67CFF2CE5AC7976408AAC30E17E9266443A351B44EC1EE613B444867A78DC9D7'" Text="Electron 运行文件校验失败，请重新解压完整工程。" />
+  </Target>
+  <Target Name="BuildBridge" DependsOnTargets="RestoreDesktop">
+    <Csc Sources="LuaBridge.cs" References="@(Lib);Desktop\bridge\AzurLuaModManager.exe" NoStandardLib="true" NoConfig="true" TargetType="Exe" Platform="x64" Optimize="true" OutputAssembly="Desktop\bridge\LuaBridge.exe"/>
+  </Target>
+  <Target Name="PackageToolbox" DependsOnTargets="BuildBridge">
+    <MakeDir Directories="obj;$(Out)\mods\lua mods;$(Out)\mods\skin mods;$(Out)\config\lua mods;$(Out)\config\skin mods;$(Out)\logs\lua mods;$(Out)\logs\skin mods;$(Out)\logs\toolbox;$(Out)\data"/>
+    <ZipDirectory SourceDirectory="Desktop" DestinationFile="obj\desktop.zip" Overwrite="true"/>
+    <Csc Sources="Packaging\Bundle.cs;Packaging\Version.cs" References="@(Lib)" Resources="@(Payload)" NoStandardLib="true" NoConfig="true" TargetType="Library" Platform="x64" Optimize="true" OutputAssembly="obj\AzurModToolbox.dll"/>
+    <Csc Sources="Packaging\Launcher.cs;Packaging\Version.cs" References="@(Lib);obj\AzurModToolbox.dll" NoStandardLib="true" NoConfig="true" TargetType="WinExe" Platform="x64" Optimize="true" Win32Icon="Packaging\app.ico" Win32Manifest="Packaging\app.manifest" OutputAssembly="obj\AzurModToolbox.Launcher.exe"/>
+    <Copy SourceFiles="obj\AzurModToolbox.dll;obj\AzurModToolbox.Launcher.exe" DestinationFiles="$(Out)\AzurModToolbox.dll;$(Out)\AzurModToolbox.exe"/>
+  </Target>
+</Project>

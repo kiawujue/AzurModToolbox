@@ -1,26 +1,15 @@
-# Release files only. Runtime data and installed mods stay local.
-/*
-!/.gitattributes
-!/.gitignore
-!/README.md
-!/AzurModToolbox.exe
-!/AzurModToolbox.dll
-!/mods/
-!/config/
-!/logs/
-!/data/
-/mods/**
-/config/**
-/logs/**
-/data/**
-!/mods/lua mods/
-!/mods/skin mods/
-!/config/lua mods/
-!/config/skin mods/
-!/logs/lua mods/
-!/logs/skin mods/
-!/logs/toolbox/
-!/mods/*/.gitkeep
-!/config/*/.gitkeep
-!/logs/*/.gitkeep
-!/data/.gitkeep
+/obj/
+/bin/
+/发布版/
+/Desktop/AzurModToolbox.exe
+/Desktop/bridge/LuaBridge.exe
+/data/
+/logs/
+/mods/
+/config/
+*.log
+*.tmp
+*.user
+*.bak
+.env*
+.vs/

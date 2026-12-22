@@ -1,0 +1,1 @@
+{"name":"azur-mod-toolbox","version":"1.6.1","description":"蓝色星原 Mod 管理器","productName":"AzurModToolbox","author":"MODULUS Team","license":"UNLICENSED","private":true,"type":"module","main":"./out/main/index.cjs","dependencies":{"zod":"^4.4.3"}}
