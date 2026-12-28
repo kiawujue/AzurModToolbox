@@ -3819,6 +3819,11 @@ button { font-family: inherit; }
 .az-settings-nav { display:flex; flex:none }
 .az-settings-body { overflow-y:auto; min-height:0; flex:1; display:flex; flex-direction:column; gap:14px }
 .az-settings-body > * { flex:none }
+.az-install-notice { display:flex; flex-wrap:wrap; align-items:center; gap:14px; padding:16px 18px; color:#f1f6ff; background:#1c334e; border:1px solid #4676aa; border-radius:12px }
+.az-install-notice > div:first-child { flex:1 1 320px; min-width:0 }
+.az-install-notice strong { font-size:16px }
+.az-install-notice p { margin:5px 0 0; line-height:1.55; font-size:13px; color:#c0d4eb; overflow-wrap:anywhere }
+.az-install-notice .az-row { display:flex; align-items:center; gap:12px }
 .az-settings .az-lua.az-path-settings { height:auto; min-height:0; background:#18253a; padding:18px; border-radius:12px; border:1px solid #374861 }
 .az-settings .az-path-settings h2 { font-size:16px; margin:0 auto 0 0; color:white }
 .az-settings .home-location { width:100%; max-width:none; border:1px solid #374861; padding:18px; background:#18253a }

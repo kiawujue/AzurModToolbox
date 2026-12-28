@@ -2,6 +2,29 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { join } = path
+const { host, hashes } = require('./association.cjs')
+const { createHash, randomUUID } = require('node:crypto')
+const priorHost = '06577aa4fa1dd8532352fb01897fa3ab19a311acd772705d41b1cad46a746c1b'
+const digest = bytes => createHash('sha256').update(bytes).digest('hex')
+
+// Upgrade only our previous portable runtime. A running game can lock the DLL.
+function upgradeHost(target, template, notify) {
+  const info = fs.lstatSync(target, {throwIfNoEntry:false})
+  if (!info?.isFile() || info.size !== 699904) return
+  const tmp = target + '.' + randomUUID() + '.tmp'
+  try {
+    if (digest(fs.readFileSync(target)) !== priorHost) return
+    const update = fs.readFileSync(join(template,host))
+    if (digest(update) !== hashes[host]) throw Error('运行库校验失败')
+    fs.writeFileSync(tmp, update, {flag:'wx'})
+    if (digest(fs.readFileSync(target)) === priorHost) fs.renameSync(tmp,target)
+  } catch (error) {
+    notify('暂未更新 AzurLua 运行库，请退出游戏后重新打开工具箱。' + error.message)
+  } finally {
+    if (fs.existsSync(tmp)) fs.unlinkSync(tmp)
+  }
+}
+exports.upgradeHost = upgradeHost
 
 // The public folders are ordinary directories. Only the engines' internal,
 // fixed-name directories are junctions.
@@ -64,7 +87,8 @@ exports.initialize = (layout, template, game, launcher, notify = console.warn) =
   bind(layout.lua, 'logs', join(layout.logs,'lua mods'), notify)
   // AzurLua checks every path component of backup destinations for links.
   for (const name of ['state','backups']) ensureFolder(join(layout.lua,name))
-  for (const file of ['runtime/bootstrap.lua', 'AzurLuaHost.0.2.2.dll', 'LICENSE', 'licenses/Lua.txt', 'licenses/MinHook.txt']) {
+  upgradeHost(join(layout.lua,host), template, notify)
+  for (const file of ['runtime/bootstrap.lua', host, 'LICENSE', 'licenses/Lua.txt', 'licenses/MinHook.txt']) {
     const target = join(layout.lua, file)
     if (fs.existsSync(target)) continue
     ensureFolder(path.dirname(target))

@@ -8,6 +8,7 @@ const { join } = path
 const bin = path.dirname(app.getPath('exe'))
 const portable = require('./portable.cjs')
 const association = require('./association.cjs')
+const luaInstall = require('./azurlua-install.cjs')
 const layout = process.env.AZURMOD_HOME ? portable.layout(path.resolve(process.env.AZURMOD_HOME)) : null
 const fileIn = (dir, file) => !!dir && fs.existsSync(join(dir, file))
 const read = (file, fallback = {}) => {
@@ -54,10 +55,10 @@ const isRuntime = dir => fileIn(dir, 'settings.json') && fileIn(dir, 'runtime/bo
 let pref, prefFile, data, tray, quitting = false, registered = '', hotkeyError = ''
 const luaMods = () => layout && pref.root === layout.lua ? layout.scripts : pref.root && join(pref.root, 'mods')
 const state = () => ({ ...pref, registered, hotkeyError, modsPath: luaMods(), localRoot: layout?.lua })
-let luaWatcher, changeTimer
+let luaWatcher, changeTimer, installingLua = false
 function syncLua(win, notify) {
   if (win.isDestroyed()) return
-  if (pending) {
+  if (pending || installingLua) {
     clearTimeout(changeTimer)
     changeTimer = setTimeout(() => syncLua(win, notify), 400)
     return
@@ -117,7 +118,7 @@ exports.initialize = () => {
     try {
       portable.initialize(layout, join(bin, 'bridge/runtime-template'), config.gameExe || original.Game,
         config.games?.[path.dirname(config.gameExe || '').toLowerCase()]?.launcherExe || original.Launcher,
-        detail => dialog.showMessageBoxSync({ type:'warning', message:'已保留原目录中的冲突项', detail }))
+        detail => dialog.showMessageBoxSync({ type:'warning', message:'请检查工具箱运行目录', detail }))
     } catch (ex) {
       const hint = ex.code === 'EBUSY' ? '\n请先退出游戏和其他管理器后重试。' :
         ['EPERM','EACCES','ENOTSUP'].includes(ex.code) ? '\n请检查目录写入权限，并使用支持目录联接的本地 NTFS 磁盘。' : ''
@@ -289,8 +290,46 @@ function globalSwitch(root, enabled) {
       })
   })
 }
+const setupRoot = () => layout?.lua || join(data,'AzurLua')
+async function installLua(win, game) {
+  const root = setupRoot()
+  const idle = async () => {
+    const config = read(join(data,'config.json'))
+    const selected = config.gameExe || read(join(root,'settings.json')).Game
+    if (!luaInstall.same(game,selected)) throw Error('游戏路径已变化，请重新选择游戏后再安装。')
+    const launcher = config.games?.[path.dirname(game).toLowerCase()]?.launcherExe || read(join(root,'settings.json')).Launcher
+    const names = new Set([path.basename(game).toLowerCase(),path.basename(launcher || 'launcher.exe').toLowerCase()])
+    const tasklist = join(process.env.SystemRoot,'System32','tasklist.exe')
+    const {stdout} = await require('node:util').promisify(execFile)(tasklist, ['/fo','csv','/nh'],
+      {windowsHide:true, timeout:10000, maxBuffer:4*1024*1024})
+    if (stdout.split(/\r?\n/).some(row => names.has(row.split('"')[1]?.toLowerCase())))
+      throw Error('请先退出游戏和官方启动器，再点击安装。')
+  }
+  const done = await luaInstall.install({
+    bin,root,game,idle,
+    confirm: async () => (await dialog.showMessageBox(win, {
+      type:'question',title:'安装 AzurLua',buttons:['取消','确认安装'],cancelId:0,defaultId:0,
+      message:'为当前游戏安装 AzurLua 0.2.19？',
+      detail:'将使用工具箱内置安装程序，在所选游戏目录添加启动入口和配置，并使用下方 Lua 目录。安装会保留已有模组，不修改官方启动器。\n\n游戏\n'+game+'\n\nLua 目录\n'+root
+    })).response === 1,
+    run: (exe,argv) => new Promise((resolve,reject) => {
+      const child = spawn(exe,argv,{cwd:path.dirname(exe),stdio:'ignore'})
+      child.once('error',reject)
+      child.once('exit',resolve)
+    })
+  })
+  if (done) {
+    pref.root = root
+    pref.externalLua = false
+    save(prefFile,pref)
+    watchLua(win)
+  }
+  return done
+}
 async function handle(win, action, args) {
   if (action === 'preferences') return state()
+  if (action === 'luaInstallation') return luaInstall.inspect(args.game, setupRoot())
+  if (installingLua) throw Error('正在安装 AzurLua，请等待安装完成。')
   if (action === 'shortcut') {
     shortcut(win, args.key)
     pref.hotkey = args.key
@@ -301,6 +340,11 @@ async function handle(win, action, args) {
   }
   if (pending?.done && action !== 'live') await pending.done
   if (pending) throw Error('正在执行 Lua 操作，请稍候。')
+  if (action === 'installLua') {
+    installingLua = true
+    try { return await installLua(win,args.game) }
+    finally { installingLua = false }
+  }
   if (action === 'selectRoot') {
     let root = layout?.lua
     if (!args.local || !root) {
@@ -352,8 +396,11 @@ async function handle(win, action, args) {
       if (!luaWatcher) watchLua(win)
       info.loadEnabled = await globalSwitch(request.root).catch(() => null)
       info.portable = !!layout && request.root === layout.lua
+      info.installation = luaInstall.inspect(info.game,request.root)
+      info.canRestore = info.portable && ['ready','disabled'].includes(info.installation.state)
+        && association.hasBackup(request.root,info.game)
       if (info.portable && info.loadEnabled === null)
-        info.warning = '未关联外部启动入口。管理器内的「开始游戏」可直接加载已勾选的模组。'
+        info.warning = info.installation.detail
       if (info.loadEnabled === false) info.warning = '外部启动入口已关闭。管理器内的「开始游戏」仍会加载已勾选的模组。'
       info.externalWarning = info.warning
       info.warning = ''
@@ -398,6 +445,7 @@ async function handle(win, action, args) {
 // Frame's combined profile must use the same root and switch file as the
 // manager. Never ask its separate catalog which user scripts are enabled.
 exports.prepareMods = async runtime => {
+  if (installingLua) throw Error('请先完成 AzurLua 安装。')
   if (pending?.done) await pending.done
   if (!isRuntime(pref.root)) throw Error('请在设置中选择有效的 Lua 目录。')
   const root = pref.root
@@ -435,7 +483,7 @@ exports.attach = win => {
     if (!quitting && tray) { event.preventDefault(); win.hide() }
   })
   app.on('before-quit', event => {
-    if (pending && !['live', 'scan'].includes(pending.action)) {
+    if (installingLua || (pending && !['live', 'scan'].includes(pending.action))) {
       event.preventDefault()
       show(win)
       return

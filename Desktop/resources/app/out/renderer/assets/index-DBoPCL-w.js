@@ -18570,14 +18570,7 @@ async function locateGameOnStartup() {
     await refresh();
     return;
   }
-  const answer = await useStore.getState().ask({
-    tone: "question",
-    title: tr$1("还没有选择游戏位置", "Game location not selected"),
-    body: tr$1("没有自动找到蓝色星原。现在前往设置选择游戏位置吗？", "Azur Promilia was not found automatically. Select AzurPromilia.exe (or AzurPromiliaJP.exe on JP) in the game folder now?"),
-    confirm: tr$1("选择游戏", "Choose game"),
-    cancel: tr$1("稍后选择", "Choose later")
-  });
-  if (answer === "confirm") navigateTab("settings");
+  navigateTab("settings");
 }
 async function install() {
   const status = useStore.getState().status;
@@ -25898,6 +25891,12 @@ function App() {
         useStore.getState().setLang("zh");
         await refresh();
         await locateGameOnStartup();
+        const game = useStore.getState().status?.game?.exe
+        const check = await window.azurLua.call('luaInstallation',{game})
+        if (check.error || check.value?.guide) {
+          navigateTab('settings')
+          return
+        }
         await offerOptiUpdate();
       }).catch(() => void 0);
       
@@ -26394,9 +26393,9 @@ const { LuaPage, DesktopEvents } = (() => {
             h('input', {type:'checkbox', checked:data.loadEnabled, disabled:!!busy || mismatch,
               onChange:event=>act('global',{enabled:event.target.checked})}), '外部启动时加载 Lua'),
           run('外部入口自检', ShieldCheck,'check','',!data || mismatch),
-          data?.portable ? data.loadEnabled == null ?
+          data?.portable ? data.installation?.state === 'external' ?
             run('关联游戏', ExternalLink, 'associate', 'primary', !game || mismatch) :
-            run('恢复原关联', RotateCw, 'restoreAssociation', 'flat', mismatch) :
+            data.canRestore && run('恢复原关联', RotateCw, 'restoreAssociation', 'flat', mismatch) :
             data && h(reactExports.Fragment, null, run('接入启动器', ExternalLink, 'setup','',mismatch),
               run('卸载 AzurLua',Trash2,'uninstall','danger'))),
         h('div',{className:'az-info',role:'status'},busy ? '正在处理…' : message || error ||
@@ -26575,6 +26574,56 @@ const {SkinWorkspace, SkinNotice, ToolboxSettings, LaunchSummary} = (() => {
   }
   const tabs = [['paths','游戏与路径',FolderOpen],['skin','皮肤启动',Shirt],['keys','画质快捷键',Keyboard],
     ['diag','诊断与日志',HeartPulse],['restore','画质恢复',LifeBuoy]]
+  function LuaInstallation({game}) {
+    const [info,setInfo] = useState(null)
+    const [error,setError] = useState('')
+    const [busy,setBusy] = useState(false)
+    const [success,setSuccess] = useState(false)
+    const [revision,setRevision] = useState(0)
+    useEffect(() => {
+      let current = true
+      async function check() {
+        try {
+          const reply = await window.azurLua.call('luaInstallation',{game})
+          if (reply.error) throw Error(reply.error)
+          if (current) setInfo(reply.value)
+        } catch (err) {
+          if (current) setError(err.message)
+        }
+      }
+      if (!busy) {
+        void check()
+        window.addEventListener('focus',check)
+      }
+      return () => { current = false; window.removeEventListener('focus',check) }
+    },[game,busy,revision])
+    async function install() {
+      if (busy || !info?.canInstall) return
+      setBusy(true)
+      setError('')
+      try {
+        const reply = await window.azurLua.call('installLua',{game})
+        if (reply.error) throw Error(reply.error)
+        if (reply.value) {
+          setSuccess(true)
+          window.dispatchEvent(new Event('azur-mods-changed'))
+        }
+      } catch (err) {
+        setError(err.message)
+      } finally { setBusy(false) }
+    }
+    if (!error && !busy && (!info || (!info.guide && !success))) return null
+    const action = info?.state === 'repair' ? '修复 AzurLua' : '安装 AzurLua'
+    const title = busy ? '正在安装 AzurLua' : error ? '请检查 AzurLua 安装' :
+      info?.state === 'ready' ? 'AzurLua 已安装' : info?.state === 'choose' ? '选择游戏以检查 AzurLua' :
+      info?.state === 'missing' ? '尚未安装 AzurLua' : '检查 AzurLua 安装'
+    return h('section',{className:'az-install-notice',role:'status'},
+      h('div',null,h('strong',null,title),
+        h('p',null,busy ? '请在安装窗口中完成操作，返回后会自动复查。' : error || info?.detail)),
+      h('div',{className:'az-row'},
+        info?.canInstall && button(busy ? '安装中…' : action,Download,install,busy,'primary'),
+        button('重新检测',RotateCw,()=>{setError('');setRevision(n=>n+1)},busy,'flat')))
+  }
   function ToolboxSettings() {
     const [tab,set] = useState('paths')
     const status = useStore(s=>s.status)
@@ -26584,6 +26633,7 @@ const {SkinWorkspace, SkinNotice, ToolboxSettings, LaunchSummary} = (() => {
       h('div',{className:'az-settings-nav'},h(Tabs,{items:tabs,value:tab,select:set})),
       h('div',{className:'az-settings-body',key:tab},
         tab==='paths' && h(reactExports.Fragment,null,
+          h(LuaInstallation,{game:status?.game?.exe,key:status?.game?.exe || 'no-game'}),
           status && h(Location,{status}),h(LuaPage,{settings:true})),
         tab==='skin' && h('div',{className:'az-default-launch'},
           h('strong',null,'联合启动'),

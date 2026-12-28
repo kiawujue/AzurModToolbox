@@ -47,7 +47,12 @@ public static class Bundle
 				num++;
 			}
 			zipArchive.ExtractToDirectory(directory);
-			string[] array = new string[4] { "AzurModToolbox.exe", "resources/app/out/main/index.cjs", "bridge/LuaBridge.exe", "bridge/AzurLuaModManager.exe" };
+			string[] array = {
+				"AzurModToolbox.exe", "resources/app/out/main/index.cjs",
+				"resources/app/out/main/azurlua-install.cjs", "bridge/LuaBridge.exe",
+				"bridge/AzurLuaModManager.exe", "bridge/AzurLua-0.2.19-Setup.exe",
+				"bridge/runtime-template/AzurLuaHost.0.2.2.dll"
+			};
 			foreach (string text2 in array)
 			{
 				if (!File.Exists(Path.Combine(directory, text2)))

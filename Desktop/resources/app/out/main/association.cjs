@@ -6,11 +6,16 @@ const { join, dirname, basename, resolve, isAbsolute } = require('node:path')
 const { createHash, randomUUID } = require('node:crypto')
 const host = 'AzurLuaHost.0.2.2.dll'
 const hashes = {
-  [host]: '06577aa4fa1dd8532352fb01897fa3ab19a311acd772705d41b1cad46a746c1b',
+  [host]: '83d0b0f41a9e93e7f8b835fe10dbde422cbab2182e64023c508714fe5007aaf3',
   'runtime/bootstrap.lua': '4520e28a710daca12e89996acd17a62912f8c3c0a610860a618c9f8b11fbf633'
 }
 exports.hashes = hashes
+exports.host = host
+exports.parse = parse
 const same = (a,b) => resolve(a).toLowerCase() === resolve(b).toLowerCase()
+const backupFor = (root,game) => join(root,'backups','association',
+  createHash('sha256').update(game.toLowerCase()).digest('hex').slice(0,20)+'.ini')
+exports.hasBackup = (root,game) => !!game && fs.existsSync(backupFor(root,game))
 function parse(bytes, game) {
   if (bytes.length > 32768 || bytes[0] !== 255 || bytes[1] !== 254)
     throw Error('无法识别已有 AzurLua 配置的编码，请使用原安装程序修复。')
@@ -26,20 +31,22 @@ function parse(bytes, game) {
   const logs = get('LogDirectory')
   if (!same(get('Game'),game) || !isAbsolute(library) || basename(library) !== host || !isAbsolute(logs))
     throw Error('当前配置属于其他游戏或其他版本的 AzurLua，请先检查安装。')
-  return { text, library, logs }
+  const enabled = get('Enabled')
+  if (!['0','1'].includes(enabled)) throw Error('无法确认 AzurLua 加载开关。')
+  return { text, library, logs, enabled: enabled === '1' }
 }
 exports.plan = (root, game, restore) => {
   if (!game || !isAbsolute(game) || !fs.existsSync(game) || !fs.existsSync(join(dirname(game),'GameAssembly.dll')))
     throw Error('请先选择并保存正确的游戏 EXE。')
   const file = join(dirname(game), 'azurlua-bootstrap.ini')
   if (!fs.existsSync(file) || !fs.existsSync(join(dirname(game),'xinput1_4.dll')))
-    throw Error('未找到 AzurLua 启动入口，请先用原版 AzurLua 安装程序安装，再关联便携目录。')
+    throw Error('未找到 AzurLua 启动入口，请在设置的「游戏与路径」中安装。')
   if (!fs.lstatSync(file).isFile()) throw Error('不支持链接形式的游戏配置。')
   const original = fs.readFileSync(file)
   const current = parse(original,game)
   const library = join(root,host)
   const logs = join(root,'logs')
-  const backup = join(root,'backups','association',createHash('sha256').update(game.toLowerCase()).digest('hex').slice(0,20)+'.ini')
+  const backup = backupFor(root,game)
   if (same(current.library,library) !== restore) throw Error('关联状态已变化，请先刷新。')
   if (!restore) {
     for (const [name,hash] of Object.entries(hashes)) {

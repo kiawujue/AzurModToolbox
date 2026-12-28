@@ -8,14 +8,18 @@
 
 ## 首次使用
 
-1. 在 Releases 的 **Assets** 下载 `AzurModToolbox-v1.0.7-win-x64.zip`。将整个压缩包解压到可写的本地 NTFS 目录。需要 Windows x64 和 .NET Framework 4.8。
+1. 在 Releases 的 **Assets** 下载 `AzurModToolbox-v1.1.0-win-x64.zip`。将整个压缩包解压到可写的本地 NTFS 目录。需要 Windows x64 和 .NET Framework 4.8。
 2. 保持 `AzurModToolbox.exe` 和 `AzurModToolbox.dll` 在同一文件夹，双击 EXE。进入「设置 → 游戏与路径」确认客户端与启动器位置。
 3. 在皮肤或 Lua 管理页导入模组，勾选要用的项目。仅使用 Mod 无需下载画质包。
 4. 在「开始游戏」检查启用数量和依赖提示。使用 Lua 功能时，还要确认游戏已加载 AzurLua 并收到运行回执。
 
 > **使用 AzurLua**
 >
-> 如果「外部入口自检」提示游戏缺少启动入口，请先使用原版 AzurLua 安装程序完成安装。管理器的「关联游戏」用于把已有入口关联到便携运行目录。操作前请关闭游戏和启动器。
+> 启动时工具箱会检查当前游戏的 AzurLua 安装。首次使用会引导你前往「设置 → 游戏与路径」。选好游戏后，退出游戏和官方启动器，点击「安装 AzurLua」，核对路径并确认。内置安装程序支持离线安装，结束后工具箱会自动复查。安装会在游戏目录添加启动入口及配置，保留已有模组，不会自动修改官方启动器。遇到无法确认归属的文件时会提示先检查冲突。
+>
+> 已经装过独立版的用户可用「关联游戏」切换到工具箱的便携目录。更新旧版便携目录前，请先退出游戏。工具箱只自动更新匹配旧版校验值的宿主文件。
+>
+> 本版移除了 Lua 回调的 100 毫秒时限，较慢的回调可以继续执行。长时间阻塞或死循环可能卡住游戏主线程，请只启用可信的模组。
 
 ## 界面介绍
 
@@ -90,6 +94,6 @@ Start-Process -FilePath ".\发布版\AzurModToolbox.exe" -ArgumentList "--verify
 
 构建时自动用工程内的 7-Zip 解压 `Runtime` 下的 7 个分卷并校验 Electron 运行文件，编译 Lua 桥接、资源库和启动器。输出在 `发布版` 目录。`--verify` 只验证程序解包，退出码为 0 表示成功。使用 Node.js 24 可继续运行 `node Tests/conflicts.cjs` 和 `node Tests/skin-ui.cjs`。
 
-这是从发布包恢复后继续维护的工程。桌面应用在 `Desktop/resources/app/out/`，部分前端文件为编译产物，部分运行组件仅有二进制文件。启动器和资源库位于 `Packaging/`，Lua 桥接源码为 `LuaBridge.cs`。
+这是从发布包恢复后继续维护的工程。桌面应用在 `Desktop/resources/app/out/`，部分前端文件为编译产物，部分运行组件仅有二进制文件。启动器和资源库位于 `Packaging/`，Lua 桥接源码为 `LuaBridge.cs`。修改过的 Lua 虚拟机源码、安装程序构建方法及离线测试见 [AzurLuaHost](AzurLuaHost/README.md)。
 
 第三方组件及模组遵循各自的许可条款。使用前请了解游戏规则和账号风险。
